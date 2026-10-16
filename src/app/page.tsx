@@ -288,6 +288,31 @@ export default function Home() {
     }
   };
 
+  const handlePhotosBulkAdded = (albumId: string | number, newPhotos: Photo[]) => {
+    setAlbums((prev) =>
+      prev.map((alb) => {
+        if (String(alb.id) === String(albumId)) {
+          return {
+            ...alb,
+            photos: [...newPhotos, ...alb.photos],
+          };
+        }
+        return alb;
+      })
+    );
+
+    if (activeAlbumDetail && String(activeAlbumDetail.id) === String(albumId)) {
+      setActiveAlbumDetail((prev) =>
+        prev
+          ? {
+              ...prev,
+              photos: [...newPhotos, ...prev.photos],
+            }
+          : null
+      );
+    }
+  };
+
   // Active filter title helper
   const activeMemberName = useMemo(() => {
     if (currentFilterType === "member" && currentFilterValue) {
@@ -593,6 +618,7 @@ export default function Home() {
         initialAlbumId={initialAddAlbumId}
         onAlbumCreated={handleAlbumCreated}
         onPhotoAdded={handlePhotoAdded}
+        onPhotosBulkAdded={handlePhotosBulkAdded}
       />
 
       <CloudGuideModal

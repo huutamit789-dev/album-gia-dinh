@@ -76,6 +76,44 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, photo: newPhoto, albums });
     }
 
+    if (action === "add_photos_bulk") {
+      const { albumId, photosList } = body;
+      const targetAlbum = albums.find((a) => String(a.id) === String(albumId));
+      if (!targetAlbum) {
+        return NextResponse.json(
+          { success: false, error: "Không tìm thấy album" },
+          { status: 404 }
+        );
+      }
+
+      const now = new Date();
+      const dateStr = now.toLocaleDateString("vi-VN", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      });
+
+      const newPhotos: Photo[] = photosList.map((item: any, idx: number) => ({
+        id: Date.now() + idx,
+        title: item.title || "Kỷ niệm sự kiện",
+        date: item.date || dateStr,
+        location: item.location || targetAlbum.location,
+        province: targetAlbum.province,
+        img: item.img,
+        people:
+          item.people && item.people.length > 0
+            ? item.people
+            : ["huu_tam", "tu_tu"],
+        description: item.description || "Khoảnh khắc đáng nhớ trong sự kiện.",
+        likes: 1,
+        liked: true,
+      }));
+
+      targetAlbum.photos.unshift(...newPhotos);
+      saveAlbums(albums);
+      return NextResponse.json({ success: true, photos: newPhotos, albums });
+    }
+
     if (action === "toggle_like") {
       const { photoId } = body;
       let matched = false;
