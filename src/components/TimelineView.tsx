@@ -36,7 +36,7 @@ export default function TimelineView({
   ).sort((a, b) => Number(b) - Number(a));
 
   return (
-    <div className="relative border-l-2 border-[#f4d5cc] dark:border-[#812e1e] ml-4 sm:ml-6 pl-6 space-y-12">
+    <div className="relative border-l-2 border-[#f4d5cc] dark:border-[#812e1e] ml-2 sm:ml-6 pl-4 sm:pl-6 space-y-8 sm:space-y-12">
       {years.map((year) => {
         const yearItems = photos.filter((p) => {
           const y = p.year || (p.date ? p.date.split("/")[2] : "2026");
@@ -46,18 +46,18 @@ export default function TimelineView({
         return (
           <div key={year} className="relative">
             {/* Timeline Dot */}
-            <div className="absolute -left-[31px] top-0 w-4 h-4 rounded-full bg-[#bc4329] border-4 border-[#fbf8f6] dark:border-[#121215] shadow-md"></div>
-            <h3 className="text-xl font-black text-[#9e351f] dark:text-[#df816b] mb-6 flex items-center gap-2">
+            <div className="absolute -left-[23px] sm:-left-[31px] top-0 w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-[#bc4329] border-3 sm:border-4 border-[#fbf8f6] dark:border-[#121215] shadow-md"></div>
+            <h3 className="text-base sm:text-xl font-black text-[#9e351f] dark:text-[#df816b] mb-4 sm:mb-6 flex items-center gap-2 flex-wrap">
               <span className="flex items-center gap-1.5">
-                <i className="fa-solid fa-calendar-days text-sm"></i>
+                <i className="fa-solid fa-calendar-days text-xs sm:text-sm"></i>
                 Năm {year}
               </span>
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#faeae6] dark:bg-[#6c291d]/50 text-[#9e351f] dark:text-[#ebb2a2] font-semibold">
+              <span className="text-[10px] sm:text-xs px-2 sm:px-2.5 py-0.5 rounded-full bg-[#faeae6] dark:bg-[#6c291d]/50 text-[#9e351f] dark:text-[#ebb2a2] font-semibold">
                 {yearItems.length} khoảnh khắc
               </span>
             </h3>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-6">
               {yearItems.map((p) => (
                 <PhotoCardItem
                   key={p.id}

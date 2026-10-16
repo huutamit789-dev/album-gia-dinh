@@ -12,6 +12,9 @@ import PhotoLightboxModal from "@/components/PhotoLightboxModal";
 import MemberProfileModal from "@/components/MemberProfileModal";
 import AddAlbumPhotoModal from "@/components/AddAlbumPhotoModal";
 import CloudGuideModal from "@/components/CloudGuideModal";
+import MobileStoriesBar from "@/components/MobileStoriesBar";
+import MobileBottomNav from "@/components/MobileBottomNav";
+import MobileFilterDrawer from "@/components/MobileFilterDrawer";
 import { Album, Photo, FamilyMember } from "@/types/album";
 import { DEFAULT_ALBUMS, DEFAULT_MEMBERS } from "@/data/initialData";
 
@@ -29,6 +32,7 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest" | "liked">("newest");
   const [isDark, setIsDark] = useState(false);
+  const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
 
   // Modals state
   const [activeAlbumDetail, setActiveAlbumDetail] = useState<Album | null>(null);
@@ -371,78 +375,49 @@ export default function Home() {
         }}
         onResetFilters={resetAllFilters}
         onOpenCloudGuide={() => setIsCloudGuideOpen(true)}
+        onOpenFilterDrawer={() => setIsMobileFilterOpen(true)}
       />
 
       {/* Main Container */}
-      <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 xl:px-10 py-8 flex flex-col lg:flex-row gap-8">
-        {/* Left Sidebar */}
-        <Sidebar
-          members={members}
-          albums={albums}
-          photos={allPhotos}
-          searchQuery={searchQuery}
-          onSearchChange={handleSearch}
-          onSelectMember={handleSelectMember}
-          onOpenMemberModal={(id) => {
-            const m = members.find((item) => item.id === id);
-            if (m) setActiveMemberModal(m);
-          }}
-          onSelectLocation={handleSelectLocation}
-          onSelectEvent={handleSelectEvent}
-          activeFilterType={currentFilterType}
-          activeFilterValue={currentFilterValue}
-        />
+      <main className="flex-1 w-full px-3 sm:px-6 lg:px-8 xl:px-10 py-4 sm:py-8 flex flex-col lg:flex-row gap-6 lg:gap-8 pb-28 lg:pb-12">
+        {/* Left Sidebar (Desktop Only) */}
+        <div className="hidden lg:block shrink-0">
+          <Sidebar
+            members={members}
+            albums={albums}
+            photos={allPhotos}
+            searchQuery={searchQuery}
+            onSearchChange={handleSearch}
+            onSelectMember={handleSelectMember}
+            onOpenMemberModal={(id) => {
+              const m = members.find((item) => item.id === id);
+              if (m) setActiveMemberModal(m);
+            }}
+            onSelectLocation={handleSelectLocation}
+            onSelectEvent={handleSelectEvent}
+            activeFilterType={currentFilterType}
+            activeFilterValue={currentFilterValue}
+          />
+        </div>
 
         {/* Right Content Area */}
         <div className="flex-1 flex flex-col min-w-0">
-          {/* Mobile Tab Switcher */}
-          <div className="flex md:hidden items-center justify-center bg-slate-100 dark:bg-slate-800 p-1.5 rounded-xl mb-6 text-xs font-semibold">
-            <button
-              onClick={() => setCurrentTab("albums")}
-              className={`flex-1 py-2 rounded-lg transition text-center ${
-                currentTab === "albums"
-                  ? "bg-white dark:bg-slate-700 text-[#bc4329] dark:text-[#df816b] shadow-xs font-semibold"
-                  : "text-slate-600 dark:text-slate-300"
-              }`}
-            >
-              Album
-            </button>
-            <button
-              onClick={() => setCurrentTab("grid")}
-              className={`flex-1 py-2 rounded-lg transition text-center ${
-                currentTab === "grid"
-                  ? "bg-white dark:bg-slate-700 text-[#bc4329] dark:text-[#df816b] shadow-xs font-semibold"
-                  : "text-slate-600 dark:text-slate-300"
-              }`}
-            >
-              Lưới ảnh
-            </button>
-            <button
-              onClick={() => setCurrentTab("timeline")}
-              className={`flex-1 py-2 rounded-lg transition text-center ${
-                currentTab === "timeline"
-                  ? "bg-white dark:bg-slate-700 text-[#bc4329] dark:text-[#df816b] shadow-xs font-semibold"
-                  : "text-slate-600 dark:text-slate-300"
-              }`}
-            >
-              Thời gian
-            </button>
-            <button
-              onClick={() => setCurrentTab("location")}
-              className={`flex-1 py-2 rounded-lg transition text-center ${
-                currentTab === "location"
-                  ? "bg-white dark:bg-slate-700 text-[#bc4329] dark:text-[#df816b] shadow-xs font-semibold"
-                  : "text-slate-600 dark:text-slate-300"
-              }`}
-            >
-              Địa điểm
-            </button>
-          </div>
+          {/* Mobile Stories Carousel for Family Members */}
+          <MobileStoriesBar
+            members={members}
+            selectedMemberId={currentFilterType === "member" ? currentFilterValue : null}
+            onSelectMember={handleSelectMember}
+            onResetMember={resetAllFilters}
+            onOpenMemberModal={(id) => {
+              const m = members.find((item) => item.id === id);
+              if (m) setActiveMemberModal(m);
+            }}
+          />
 
           {/* Active Filter Status Banner */}
           {currentFilterType && (
-            <div className="bg-[#fdf6f4] dark:bg-[#6c291d]/30 border border-[#f4d5cc] dark:border-[#812e1e]/60 rounded-2xl p-4 mb-6 flex items-center justify-between animate-in fade-in">
-              <div className="flex items-center gap-3">
+            <div className="bg-[#fdf6f4] dark:bg-[#6c291d]/30 border border-[#f4d5cc] dark:border-[#812e1e]/60 rounded-xl sm:rounded-2xl p-3 sm:p-4 mb-4 sm:mb-6 flex items-center justify-between animate-in fade-in">
+              <div className="flex items-center gap-2.5 sm:gap-3">
                 <div className="w-10 h-10 rounded-xl bg-[#d0593f] text-white flex items-center justify-center font-bold">
                   <i
                     className={`fa-solid ${
@@ -525,7 +500,7 @@ export default function Home() {
               </button>
             </div>
           ) : currentTab === "albums" ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-6">
               {filteredAlbums.map((alb) => (
                 <AlbumCard
                   key={alb.id}
@@ -535,7 +510,7 @@ export default function Home() {
               ))}
             </div>
           ) : currentTab === "grid" ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-6">
               {filteredPhotos.map((p) => (
                 <PhotoCardItem
                   key={p.id}
@@ -568,11 +543,39 @@ export default function Home() {
       </main>
 
       {/* Footer */}
-      <footer className="glass-panel border-t border-[#faeae6]/80 dark:border-slate-800 py-6 mt-12 text-center text-xs text-slate-400">
+      <footer className="glass-panel border-t border-[#faeae6]/80 dark:border-slate-800 py-6 mt-8 sm:mt-12 text-center text-xs text-slate-400 mb-16 lg:mb-0">
         <p>
           Album Kỷ Niệm Gia Đình & Sự Kiện Cao Cấp &copy; 2026. Lưu giữ trọn vẹn yêu thương ❤️
         </p>
       </footer>
+
+      {/* Mobile Sticky Bottom Navigation Bar */}
+      <MobileBottomNav
+        currentTab={currentTab}
+        onTabChange={(tab) => {
+          setCurrentTab(tab);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+        onOpenFilterDrawer={() => setIsMobileFilterOpen(true)}
+        activeFilterCount={currentFilterType ? 1 : 0}
+      />
+
+      {/* Mobile Filter & Search Drawer */}
+      <MobileFilterDrawer
+        isOpen={isMobileFilterOpen}
+        onClose={() => setIsMobileFilterOpen(false)}
+        members={members}
+        albums={albums}
+        photos={allPhotos}
+        searchQuery={searchQuery}
+        onSearchChange={handleSearch}
+        onSelectMember={handleSelectMember}
+        onSelectLocation={handleSelectLocation}
+        onSelectEvent={handleSelectEvent}
+        onResetFilters={resetAllFilters}
+        activeFilterType={currentFilterType}
+        activeFilterValue={currentFilterValue}
+      />
 
       {/* Modals */}
       <AlbumDetailModal
