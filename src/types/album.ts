@@ -12,14 +12,16 @@ export interface Photo {
   title: string;
   date: string;
   location: string;
+  province?: string;
   img: string;
   people: string[]; // member ids
   description: string;
   likes: number;
   liked?: boolean;
+  event?: string;
   albumTitle?: string;
   albumId?: number | string;
-  province?: string;
+  year?: string;
 }
 
 export interface Album {
@@ -30,5 +32,6 @@ export interface Album {
   location: string;
   cover: string;
   description: string;
+  event?: string;
   photos: Photo[];
 }

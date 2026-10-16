@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import HeaderNav from "@/components/HeaderNav";
+import HeaderNav, { ViewTab } from "@/components/HeaderNav";
 import Sidebar from "@/components/Sidebar";
 import AlbumCard from "@/components/AlbumCard";
 import PhotoCardItem from "@/components/PhotoCardItem";
 import TimelineView from "@/components/TimelineView";
+import LocationView from "@/components/LocationView";
 import AlbumDetailModal from "@/components/AlbumDetailModal";
 import PhotoLightboxModal from "@/components/PhotoLightboxModal";
 import MemberProfileModal from "@/components/MemberProfileModal";
@@ -19,12 +20,14 @@ export default function Home() {
   const [members, setMembers] = useState<FamilyMember[]>(DEFAULT_MEMBERS);
   const [loading, setLoading] = useState(true);
 
-  // View state
-  const [currentTab, setCurrentTab] = useState<"albums" | "photos" | "timeline">("albums");
-  const [currentFilterType, setCurrentFilterType] = useState<"member" | "location" | "search" | null>(null);
+  // View state: albums, grid, timeline, location
+  const [currentTab, setCurrentTab] = useState<ViewTab>("albums");
+  const [currentFilterType, setCurrentFilterType] = useState<
+    "member" | "location" | "event" | "search" | null
+  >(null);
   const [currentFilterValue, setCurrentFilterValue] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
+  const [sortOrder, setSortOrder] = useState<"newest" | "oldest" | "liked">("newest");
   const [isDark, setIsDark] = useState(false);
 
   // Modals state
@@ -56,7 +59,7 @@ export default function Home() {
     fetchData();
   }, []);
 
-  // Sync dark mode class to html element
+  // Sync dark mode class
   const toggleDarkMode = () => {
     const nextDark = !isDark;
     setIsDark(nextDark);
@@ -76,7 +79,9 @@ export default function Home() {
           ...p,
           albumTitle: alb.title,
           albumId: alb.id,
-          province: alb.province,
+          province: p.province || alb.province,
+          event: p.event || alb.event,
+          year: p.year || alb.year,
         });
       });
     });
@@ -98,6 +103,17 @@ export default function Home() {
     } else if (currentFilterType === "location" && currentFilterValue) {
       albList = albums.filter((alb) => alb.province === currentFilterValue);
       photoList = allPhotos.filter((p) => p.province === currentFilterValue);
+    } else if (currentFilterType === "event" && currentFilterValue) {
+      if (currentFilterValue !== "Tất cả") {
+        albList = albums.filter(
+          (alb) =>
+            alb.event === currentFilterValue ||
+            alb.photos.some((p) => p.event === currentFilterValue)
+        );
+        photoList = allPhotos.filter(
+          (p) => p.event === currentFilterValue
+        );
+      }
     } else if (currentFilterType === "search" && currentFilterValue) {
       const kw = currentFilterValue.toLowerCase();
       albList = albums.filter(
@@ -105,22 +121,38 @@ export default function Home() {
           alb.title.toLowerCase().includes(kw) ||
           alb.description.toLowerCase().includes(kw) ||
           alb.location.toLowerCase().includes(kw) ||
-          alb.province.toLowerCase().includes(kw)
+          alb.province.toLowerCase().includes(kw) ||
+          (alb.event && alb.event.toLowerCase().includes(kw))
       );
       photoList = allPhotos.filter(
         (p) =>
           p.title.toLowerCase().includes(kw) ||
           p.description.toLowerCase().includes(kw) ||
-          p.location.toLowerCase().includes(kw)
+          p.location.toLowerCase().includes(kw) ||
+          (p.province && p.province.toLowerCase().includes(kw)) ||
+          (p.event && p.event.toLowerCase().includes(kw)) ||
+          (p.year && p.year.includes(kw))
       );
     }
 
-    // Sort order
-    if (sortOrder === "oldest") {
+    // Apply Sorting
+    if (sortOrder === "liked") {
+      photoList.sort((a, b) => b.likes - a.likes);
+    } else if (sortOrder === "oldest") {
       albList.sort((a, b) => Number(a.year) - Number(b.year));
-      photoList.reverse();
+      photoList.sort((a, b) => {
+        const yA = Number(a.year || 2026);
+        const yB = Number(b.year || 2026);
+        return yA - yB;
+      });
     } else {
+      // newest
       albList.sort((a, b) => Number(b.year) - Number(a.year));
+      photoList.sort((a, b) => {
+        const yA = Number(a.year || 2026);
+        const yB = Number(b.year || 2026);
+        return yB - yA;
+      });
     }
 
     return { filteredAlbums: albList, filteredPhotos: photoList };
@@ -130,6 +162,7 @@ export default function Home() {
   const handleSelectMember = (memberId: string) => {
     setCurrentFilterType("member");
     setCurrentFilterValue(memberId);
+    setCurrentTab("grid"); // Auto-switch to grid to view this member's photos immediately
     setActiveAlbumDetail(null);
     window.scrollTo({ top: 180, behavior: "smooth" });
   };
@@ -137,8 +170,21 @@ export default function Home() {
   const handleSelectLocation = (province: string) => {
     setCurrentFilterType("location");
     setCurrentFilterValue(province);
+    setCurrentTab("grid");
     setActiveAlbumDetail(null);
     window.scrollTo({ top: 180, behavior: "smooth" });
+  };
+
+  const handleSelectEvent = (eventTag: string) => {
+    if (eventTag === "Tất cả") {
+      resetAllFilters();
+    } else {
+      setCurrentFilterType("event");
+      setCurrentFilterValue(eventTag);
+      setCurrentTab("grid");
+      setActiveAlbumDetail(null);
+      window.scrollTo({ top: 180, behavior: "smooth" });
+    }
   };
 
   const handleSearch = (q: string) => {
@@ -146,6 +192,7 @@ export default function Home() {
     if (q.trim().length > 0) {
       setCurrentFilterType("search");
       setCurrentFilterValue(q.trim());
+      setCurrentTab("grid");
     } else {
       resetAllFilters();
     }
@@ -160,7 +207,6 @@ export default function Home() {
 
   // Like Toggle
   const handleToggleLike = async (photoId: string | number) => {
-    // Optimistic update
     setAlbums((prev) =>
       prev.map((alb) => ({
         ...alb,
@@ -216,7 +262,6 @@ export default function Home() {
       })
     );
 
-    // If album detail modal is open for this album, refresh it
     if (activeAlbumDetail && String(activeAlbumDetail.id) === String(albumId)) {
       setActiveAlbumDetail((prev) =>
         prev
@@ -246,25 +291,32 @@ export default function Home() {
     viewTitle = `Khoảnh khắc của ${activeMemberName}`;
     viewSubtitle = `Tổng hợp các sự kiện và hình ảnh có sự hiện diện của ${activeMemberName}`;
   } else if (currentFilterType === "location") {
-    viewTitle = `Album tại ${currentFilterValue}`;
-    viewSubtitle = `Các sự kiện diễn ra ở khu vực này`;
+    viewTitle = `Kỷ niệm tại ${currentFilterValue}`;
+    viewSubtitle = `Tất cả hình ảnh ghi lại tại vùng đất này`;
+  } else if (currentFilterType === "event") {
+    viewTitle = `Sự kiện: ${currentFilterValue}`;
+    viewSubtitle = `Tất cả kỷ niệm trong chủ đề ${currentFilterValue}`;
   } else if (currentFilterType === "search") {
     viewTitle = "Kết quả tìm kiếm";
     viewSubtitle = `Tìm thấy ${filteredAlbums.length} album và ${filteredPhotos.length} bức ảnh phù hợp`;
   } else {
-    if (currentTab === "photos") {
-      viewTitle = "Tất Cả Hình Ảnh Kỷ Niệm";
-      viewSubtitle = "Kho lưu trữ toàn bộ ảnh từ các sự kiện trong gia đình";
+    if (currentTab === "grid") {
+      viewTitle = "Tất Cả Kỷ Niệm Gia Đình";
+      viewSubtitle = "Kho lưu trữ toàn bộ khoảnh khắc ngọt ngào qua năm tháng";
     } else if (currentTab === "timeline") {
-      viewTitle = "Dòng Thời Gian Sự Kiện";
+      viewTitle = "Dòng Thời Gian Kỷ Niệm";
       viewSubtitle = "Theo dõi các dấu mốc qua các năm tháng";
+    } else if (currentTab === "location") {
+      viewTitle = "Địa Điểm & Tỉnh Thành";
+      viewSubtitle = "Khám phá các khoảnh khắc theo từng vùng miền thân thương";
     }
   }
 
   const isEmpty =
     (currentTab === "albums" && filteredAlbums.length === 0) ||
-    (currentTab === "photos" && filteredPhotos.length === 0) ||
-    (currentTab === "timeline" && filteredAlbums.length === 0);
+    (currentTab === "grid" && filteredPhotos.length === 0) ||
+    (currentTab === "timeline" && filteredPhotos.length === 0) ||
+    (currentTab === "location" && filteredPhotos.length === 0);
 
   return (
     <div className="min-h-full flex flex-col transition-colors duration-300">
@@ -288,6 +340,7 @@ export default function Home() {
         <Sidebar
           members={members}
           albums={albums}
+          photos={allPhotos}
           searchQuery={searchQuery}
           onSearchChange={handleSearch}
           onSelectMember={handleSelectMember}
@@ -296,6 +349,7 @@ export default function Home() {
             if (m) setActiveMemberModal(m);
           }}
           onSelectLocation={handleSelectLocation}
+          onSelectEvent={handleSelectEvent}
           activeFilterType={currentFilterType}
           activeFilterValue={currentFilterValue}
         />
@@ -315,14 +369,14 @@ export default function Home() {
               Album
             </button>
             <button
-              onClick={() => setCurrentTab("photos")}
+              onClick={() => setCurrentTab("grid")}
               className={`flex-1 py-2 rounded-lg transition text-center ${
-                currentTab === "photos"
+                currentTab === "grid"
                   ? "bg-white dark:bg-slate-700 text-[#bc4329] dark:text-[#df816b] shadow-xs font-semibold"
                   : "text-slate-600 dark:text-slate-300"
               }`}
             >
-              Tất cả ảnh
+              Lưới ảnh
             </button>
             <button
               onClick={() => setCurrentTab("timeline")}
@@ -333,6 +387,16 @@ export default function Home() {
               }`}
             >
               Thời gian
+            </button>
+            <button
+              onClick={() => setCurrentTab("location")}
+              className={`flex-1 py-2 rounded-lg transition text-center ${
+                currentTab === "location"
+                  ? "bg-white dark:bg-slate-700 text-[#bc4329] dark:text-[#df816b] shadow-xs font-semibold"
+                  : "text-slate-600 dark:text-slate-300"
+              }`}
+            >
+              Địa điểm
             </button>
           </div>
 
@@ -347,6 +411,8 @@ export default function Home() {
                         ? "fa-user"
                         : currentFilterType === "location"
                         ? "fa-map-location-dot"
+                        : currentFilterType === "event"
+                        ? "fa-calendar-check"
                         : "fa-magnifying-glass"
                     }`}
                   ></i>
@@ -357,9 +423,11 @@ export default function Home() {
                   </p>
                   <h3 className="text-base font-bold text-slate-800 dark:text-slate-100">
                     {currentFilterType === "member"
-                      ? `Nhân vật: ${activeMemberName}`
+                      ? `Thành viên: ${activeMemberName}`
                       : currentFilterType === "location"
-                      ? `Khu vực: ${currentFilterValue}`
+                      ? `Địa điểm / Tỉnh thành: ${currentFilterValue}`
+                      : currentFilterType === "event"
+                      ? `Sự kiện: ${currentFilterValue}`
                       : `Từ khóa: "${currentFilterValue}"`}
                   </h3>
                 </div>
@@ -386,11 +454,14 @@ export default function Home() {
             <div className="flex items-center gap-3">
               <select
                 value={sortOrder}
-                onChange={(e) => setSortOrder(e.target.value as "newest" | "oldest")}
+                onChange={(e) =>
+                  setSortOrder(e.target.value as "newest" | "oldest" | "liked")
+                }
                 className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm rounded-xl px-3 py-2 focus:outline-none focus:border-[#d0593f] shadow-xs"
               >
                 <option value="newest">Mới nhất trước</option>
                 <option value="oldest">Cũ nhất trước</option>
+                <option value="liked">Nhiều tim nhất</option>
               </select>
             </div>
           </div>
@@ -424,7 +495,7 @@ export default function Home() {
                 />
               ))}
             </div>
-          ) : currentTab === "photos" ? (
+          ) : currentTab === "grid" ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredPhotos.map((p) => (
                 <PhotoCardItem
@@ -433,13 +504,25 @@ export default function Home() {
                   members={members}
                   onOpenLightbox={(photo) => setActiveLightboxPhoto(photo)}
                   onFilterByMember={handleSelectMember}
+                  onToggleLike={handleToggleLike}
                 />
               ))}
             </div>
-          ) : (
+          ) : currentTab === "timeline" ? (
             <TimelineView
-              albums={filteredAlbums}
-              onOpenDetail={(a) => setActiveAlbumDetail(a)}
+              photos={filteredPhotos}
+              members={members}
+              onOpenLightbox={(photo) => setActiveLightboxPhoto(photo)}
+              onFilterByMember={handleSelectMember}
+              onToggleLike={handleToggleLike}
+            />
+          ) : (
+            <LocationView
+              photos={filteredPhotos}
+              members={members}
+              onOpenLightbox={(photo) => setActiveLightboxPhoto(photo)}
+              onFilterByMember={handleSelectMember}
+              onToggleLike={handleToggleLike}
             />
           )}
         </div>
@@ -471,8 +554,10 @@ export default function Home() {
 
       <PhotoLightboxModal
         photo={activeLightboxPhoto}
+        photos={filteredPhotos}
         members={members}
         onClose={() => setActiveLightboxPhoto(null)}
+        onSelectPhoto={(p) => setActiveLightboxPhoto(p)}
         onToggleLike={handleToggleLike}
         onFilterByMember={handleSelectMember}
       />

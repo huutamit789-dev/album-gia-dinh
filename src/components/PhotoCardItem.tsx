@@ -8,6 +8,7 @@ interface PhotoCardItemProps {
   members: FamilyMember[];
   onOpenLightbox: (photo: Photo) => void;
   onFilterByMember: (memberId: string) => void;
+  onToggleLike?: (photoId: string | number) => void;
 }
 
 export default function PhotoCardItem({
@@ -15,6 +16,7 @@ export default function PhotoCardItem({
   members,
   onOpenLightbox,
   onFilterByMember,
+  onToggleLike,
 }: PhotoCardItemProps) {
   return (
     <div
@@ -29,20 +31,37 @@ export default function PhotoCardItem({
           loading="lazy"
           className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
         />
-        <div className="absolute top-3 left-3">
-          <span className="bg-black/60 backdrop-blur-md text-white text-[10px] font-bold px-2.5 py-1 rounded-full">
-            {photo.albumTitle || "Sự kiện"}
-          </span>
+        <div className="absolute top-3 left-3 flex gap-1.5 flex-wrap">
+          {photo.albumTitle && (
+            <span className="bg-black/60 backdrop-blur-md text-white text-[10px] font-bold px-2.5 py-1 rounded-full">
+              {photo.albumTitle}
+            </span>
+          )}
+          {photo.event && (
+            <span className="bg-[#bc4329]/80 backdrop-blur-md text-white text-[10px] font-bold px-2.5 py-1 rounded-full">
+              {photo.event}
+            </span>
+          )}
         </div>
+
+        {/* Like Button on Card */}
         <div className="absolute bottom-3 right-3">
-          <span className="bg-black/60 backdrop-blur-md text-white text-xs px-2.5 py-1 rounded-full flex items-center gap-1 font-semibold">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (onToggleLike) onToggleLike(photo.id);
+            }}
+            className="bg-black/60 hover:bg-black/80 backdrop-blur-md text-white text-xs px-2.5 py-1 rounded-full flex items-center gap-1 font-semibold transition active:scale-95"
+            title="Thả tim"
+          >
             <i
               className={`fa-solid fa-heart ${
                 photo.liked ? "text-rose-500" : "text-white"
               }`}
             ></i>{" "}
             {photo.likes}
-          </span>
+          </button>
         </div>
       </div>
 

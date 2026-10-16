@@ -1,33 +1,49 @@
 "use client";
 
 import React from "react";
-import { FamilyMember, Album } from "@/types/album";
+import { FamilyMember, Album, Photo } from "@/types/album";
 
 interface SidebarProps {
   members: FamilyMember[];
   albums: Album[];
+  photos: Photo[];
   searchQuery: string;
   onSearchChange: (q: string) => void;
   onSelectMember: (memberId: string) => void;
   onOpenMemberModal: (memberId: string) => void;
   onSelectLocation: (province: string) => void;
+  onSelectEvent: (eventTag: string) => void;
   activeFilterType: string | null;
   activeFilterValue: string | null;
 }
 
+const EVENT_LIST = [
+  "Tất cả",
+  "Đám Cưới",
+  "Tết Nguyên Đán",
+  "Du Lịch",
+  "Họp Mặt Gia Tộc",
+  "Sinh Nhật",
+  "Kỷ Niệm Ngày Cưới",
+];
+
 export default function Sidebar({
   members,
   albums,
+  photos,
   searchQuery,
   onSearchChange,
   onSelectMember,
   onOpenMemberModal,
   onSelectLocation,
+  onSelectEvent,
   activeFilterType,
   activeFilterValue,
 }: SidebarProps) {
-  // Unique provinces
-  const provinces = Array.from(new Set(albums.map((a) => a.province)));
+  // Extract unique provinces
+  const provinces = Array.from(
+    new Set([...albums.map((a) => a.province), ...photos.map((p) => p.province).filter(Boolean)])
+  ) as string[];
 
   return (
     <aside className="w-full lg:w-80 space-y-6 shrink-0">
@@ -41,7 +57,7 @@ export default function Sidebar({
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Tìm kiếm đám cưới, thành viên, địa điểm..."
+            placeholder="Tìm kiếm kỷ niệm, thành viên, địa điểm..."
             className="w-full pl-10 pr-4 py-2.5 bg-slate-50/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:border-[#d0593f] focus:ring-2 focus:ring-[#d0593f]/20 transition-all text-slate-800 dark:text-slate-100"
           />
         </div>
@@ -59,7 +75,7 @@ export default function Sidebar({
         </div>
 
         {/* Members List */}
-        <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+        <div className="space-y-2 max-h-[320px] overflow-y-auto pr-1">
           {members.map((m) => {
             const isSelected =
               activeFilterType === "member" && activeFilterValue === m.id;
@@ -113,14 +129,14 @@ export default function Sidebar({
             <i className="fa-solid fa-location-dot text-[#d0593f]"></i> Địa Điểm & Tỉnh Thành
           </h2>
           <span className="text-xs px-2 py-0.5 bg-[#fdf6f4] dark:bg-[#6c291d]/40 text-[#9e351f] dark:text-[#ebb2a2] rounded-full font-semibold">
-            {provinces.length} tỉnh / khu vực
+            {provinces.length} khu vực
           </span>
         </div>
 
         {/* Locations List */}
-        <div className="space-y-1.5 max-h-[260px] overflow-y-auto pr-1">
+        <div className="space-y-1.5 max-h-[240px] overflow-y-auto pr-1">
           {provinces.map((prov) => {
-            const count = albums.filter((a) => a.province === prov).length;
+            const count = photos.filter((p) => p.province === prov).length;
             const isActive =
               activeFilterType === "location" && activeFilterValue === prov;
             return (
@@ -144,9 +160,36 @@ export default function Sidebar({
                       : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-400"
                   }`}
                 >
-                  {count} album
+                  {count} ảnh
                 </span>
               </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Event Filters Card ("Sự Kiện Nổi Bật") */}
+      <div className="glass-panel p-5 rounded-2xl shadow-sm">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3 flex items-center gap-2">
+          <i className="fa-solid fa-filter text-[#d0593f]"></i> Sự Kiện Nổi Bật
+        </h2>
+        <div className="flex flex-wrap gap-2">
+          {EVENT_LIST.map((evt) => {
+            const isActive =
+              (evt === "Tất cả" && !activeFilterType) ||
+              (activeFilterType === "event" && activeFilterValue === evt);
+            return (
+              <button
+                key={evt}
+                onClick={() => onSelectEvent(evt)}
+                className={`text-xs font-semibold px-3 py-1.5 rounded-xl transition ${
+                  isActive
+                    ? "bg-[#bc4329] text-white shadow-md shadow-[#bc4329]/25"
+                    : "bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
+                }`}
+              >
+                {evt}
+              </button>
             );
           })}
         </div>
