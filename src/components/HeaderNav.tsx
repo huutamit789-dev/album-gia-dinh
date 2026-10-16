@@ -26,7 +26,7 @@ export default function HeaderNav({
 }: HeaderNavProps) {
   return (
     <header className="glass-panel sticky top-0 z-40 border-b border-[#faeae6]/80 dark:border-slate-800 transition-all shadow-sm">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+      <div className="w-full px-4 sm:px-6 lg:px-10 h-20 flex items-center justify-between">
         {/* Logo & Title */}
         <div
           className="flex items-center space-x-3.5 cursor-pointer"

@@ -349,7 +349,7 @@ export default function Home() {
       />
 
       {/* Main Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col lg:flex-row gap-8">
+      <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 xl:px-10 py-8 flex flex-col lg:flex-row gap-8">
         {/* Left Sidebar */}
         <Sidebar
           members={members}
@@ -500,7 +500,7 @@ export default function Home() {
               </button>
             </div>
           ) : currentTab === "albums" ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6">
               {filteredAlbums.map((alb) => (
                 <AlbumCard
                   key={alb.id}
@@ -510,7 +510,7 @@ export default function Home() {
               ))}
             </div>
           ) : currentTab === "grid" ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-6">
               {filteredPhotos.map((p) => (
                 <PhotoCardItem
                   key={p.id}

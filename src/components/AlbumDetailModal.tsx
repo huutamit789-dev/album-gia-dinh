@@ -33,7 +33,7 @@ export default function AlbumDetailModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-5xl w-full max-h-[92vh] overflow-y-auto shadow-2xl flex flex-col border border-slate-200 dark:border-slate-800 relative">
+      <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-6xl xl:max-w-7xl w-full max-h-[92vh] overflow-y-auto shadow-2xl flex flex-col border border-slate-200 dark:border-slate-800 relative">
         {/* Cover Banner Header */}
         <div className="relative h-64 sm:h-80 w-full overflow-hidden bg-slate-950 shrink-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -119,7 +119,7 @@ export default function AlbumDetailModal({
             </div>
 
             {album.photos.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 {album.photos.map((p) => (
                   <PhotoCardItem
                     key={p.id}
