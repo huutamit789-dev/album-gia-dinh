@@ -1,11 +1,17 @@
 import { NextResponse } from "next/server";
-import { getAlbums, saveAlbums, getMembers } from "@/lib/albumData";
+import {
+  getAlbums,
+  getMembers,
+  createAlbum,
+  insertPhotos,
+  togglePhotoLike,
+} from "@/lib/albumData";
 import { Album, Photo } from "@/types/album";
 
 export async function GET() {
   try {
-    const albums = getAlbums();
-    const members = getMembers();
+    const albums = await getAlbums();
+    const members = await getMembers();
     return NextResponse.json({
       success: true,
       albums,
@@ -23,10 +29,9 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const { action } = body;
-    const albums = getAlbums();
 
     if (action === "create_album") {
-      const { title, year, province, location, cover, description } = body;
+      const { title, year, province, location, cover, description, event } = body;
       const newAlbum: Album = {
         id: Date.now(),
         title,
@@ -35,23 +40,16 @@ export async function POST(request: Request) {
         location,
         cover,
         description: description || "Album sự kiện kỷ niệm gia đình.",
+        event: event || "Sự kiện",
         photos: [],
       };
-      albums.unshift(newAlbum);
-      saveAlbums(albums);
-      return NextResponse.json({ success: true, album: newAlbum, albums });
+      await createAlbum(newAlbum);
+      const updatedAlbums = await getAlbums();
+      return NextResponse.json({ success: true, album: newAlbum, albums: updatedAlbums });
     }
 
     if (action === "add_photo") {
-      const { albumId, title, img, location, description, people } = body;
-      const targetAlbum = albums.find((a) => String(a.id) === String(albumId));
-      if (!targetAlbum) {
-        return NextResponse.json(
-          { success: false, error: "Không tìm thấy album" },
-          { status: 404 }
-        );
-      }
-
+      const { albumId, title, img, location, description, people, event } = body;
       const now = new Date();
       const dateStr = now.toLocaleDateString("vi-VN", {
         day: "2-digit",
@@ -61,9 +59,12 @@ export async function POST(request: Request) {
 
       const newPhoto: Photo = {
         id: Date.now(),
+        albumId,
         title,
         date: dateStr,
-        location: location || targetAlbum.location,
+        year: String(now.getFullYear()),
+        location: location || "Tây Ninh",
+        event: event || "Kỷ niệm",
         img,
         people: people && people.length > 0 ? people : ["huu_tam", "tu_tu"],
         description: description || "Khoảnh khắc đáng nhớ trong sự kiện.",
@@ -71,21 +72,13 @@ export async function POST(request: Request) {
         liked: true,
       };
 
-      targetAlbum.photos.unshift(newPhoto);
-      saveAlbums(albums);
-      return NextResponse.json({ success: true, photo: newPhoto, albums });
+      await insertPhotos([newPhoto], albumId);
+      const updatedAlbums = await getAlbums();
+      return NextResponse.json({ success: true, photo: newPhoto, albums: updatedAlbums });
     }
 
     if (action === "add_photos_bulk") {
       const { albumId, photosList } = body;
-      const targetAlbum = albums.find((a) => String(a.id) === String(albumId));
-      if (!targetAlbum) {
-        return NextResponse.json(
-          { success: false, error: "Không tìm thấy album" },
-          { status: 404 }
-        );
-      }
-
       const now = new Date();
       const dateStr = now.toLocaleDateString("vi-VN", {
         day: "2-digit",
@@ -95,10 +88,12 @@ export async function POST(request: Request) {
 
       const newPhotos: Photo[] = photosList.map((item: any, idx: number) => ({
         id: Date.now() + idx,
+        albumId,
         title: item.title || "Kỷ niệm sự kiện",
         date: item.date || dateStr,
-        location: item.location || targetAlbum.location,
-        province: targetAlbum.province,
+        year: String(now.getFullYear()),
+        location: item.location || "Tây Ninh",
+        event: item.event || "Kỷ niệm",
         img: item.img,
         people:
           item.people && item.people.length > 0
@@ -109,28 +104,16 @@ export async function POST(request: Request) {
         liked: true,
       }));
 
-      targetAlbum.photos.unshift(...newPhotos);
-      saveAlbums(albums);
-      return NextResponse.json({ success: true, photos: newPhotos, albums });
+      await insertPhotos(newPhotos, albumId);
+      const updatedAlbums = await getAlbums();
+      return NextResponse.json({ success: true, photos: newPhotos, albums: updatedAlbums });
     }
 
     if (action === "toggle_like") {
       const { photoId } = body;
-      let matched = false;
-      albums.forEach((alb) => {
-        alb.photos.forEach((p) => {
-          if (String(p.id) === String(photoId)) {
-            p.liked = !p.liked;
-            p.likes += p.liked ? 1 : -1;
-            matched = true;
-          }
-        });
-      });
-
-      if (matched) {
-        saveAlbums(albums);
-      }
-      return NextResponse.json({ success: true, albums });
+      await togglePhotoLike(photoId);
+      const updatedAlbums = await getAlbums();
+      return NextResponse.json({ success: true, albums: updatedAlbums });
     }
 
     return NextResponse.json(
