@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+@theme {
+  --color-rosegold-50: #fdf6f4;
+  --color-rosegold-100: #faeae6;
+  --color-rosegold-200: #f4d5cc;
+  --color-rosegold-300: #ebb2a2;
+  --color-rosegold-400: #df816b;
+  --color-rosegold-500: #d0593f;
+  --color-rosegold-600: #bc4329;
+  --color-rosegold-700: #9e351f;
+  --color-rosegold-800: #812e1e;
+  --color-rosegold-900: #6c291d;
+
+  --color-roseGold-50: #fdf6f4;
+  --color-roseGold-100: #faeae6;
+  --color-roseGold-200: #f4d5cc;
+  --color-roseGold-300: #ebb2a2;
+  --color-roseGold-400: #df816b;
+  --color-roseGold-500: #d0593f;
+  --color-roseGold-600: #bc4329;
+  --color-roseGold-700: #9e351f;
+  --color-roseGold-800: #812e1e;
+  --color-roseGold-900: #6c291d;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.03);
+}
+::-webkit-scrollbar-thumb {
+  background: #d0593f;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #bc4329;
+}
+
+.glass-panel {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.dark .glass-panel {
+  background: rgba(26, 26, 32, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
