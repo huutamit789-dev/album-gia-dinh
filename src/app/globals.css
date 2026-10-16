@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-rosegold-50: #fdf6f4;
   --color-rosegold-100: #faeae6;
