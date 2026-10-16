@@ -20,10 +20,64 @@ function ensureDataFiles() {
   }
 }
 
+async function seedSupabaseIfEmpty() {
+  if (!isSupabaseConfigured || !supabase) return;
+  try {
+    const { count } = await supabase.from("albums").select("*", { count: "exact", head: true });
+    if (count === 0) {
+      const memberRows = DEFAULT_MEMBERS.map((m) => ({
+        id: m.id,
+        name: m.name,
+        relation: m.relation,
+        dob: m.dob,
+        bio: m.bio,
+        avatar: m.avatar,
+      }));
+      await supabase.from("members").upsert(memberRows, { onConflict: "id" });
+
+      const albumRows = DEFAULT_ALBUMS.map((a) => ({
+        id: a.id,
+        title: a.title,
+        year: a.year,
+        province: a.province,
+        location: a.location,
+        cover: a.cover,
+        description: a.description,
+        event: a.event,
+      }));
+      await supabase.from("albums").upsert(albumRows, { onConflict: "id" });
+
+      const photoRows = DEFAULT_ALBUMS.flatMap((a) =>
+        a.photos.map((p) => ({
+          id: p.id,
+          album_id: a.id,
+          title: p.title,
+          date: p.date,
+          year: p.year,
+          province: p.province,
+          location: p.location,
+          event: p.event,
+          img: p.img,
+          people: p.people,
+          description: p.description,
+          likes: p.likes,
+          liked: p.liked,
+        }))
+      );
+      if (photoRows.length > 0) {
+        await supabase.from("photos").upsert(photoRows, { onConflict: "id" });
+      }
+    }
+  } catch (e) {
+    console.warn("Auto-seed error (non-fatal):", e);
+  }
+}
+
 // 1. Fetch Albums with Photos
 export async function getAlbums(): Promise<Album[]> {
   if (isSupabaseConfigured && supabase) {
     try {
+      await seedSupabaseIfEmpty();
       const { data: albumRows, error: albumError } = await supabase
         .from("albums")
         .select("*")
